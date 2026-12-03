@@ -93,6 +93,7 @@ export function sourceHelper(mapping) {
     }).join('');
     templates.push([id, `^${pattern}$`, keys]);
   }
-  if (templates.length) return `var __factoryZhSourceIds=${JSON.stringify(mapping ?? {})},__factoryZhSourceTemplates=${JSON.stringify(templates)}.map(([id,pattern,keys])=>[id,new RegExp(pattern),keys]);function __factoryZhSource(value){if(typeof value!=="string")return value;const id=__factoryZhSourceIds[value];if(typeof id==="string")return __factoryZhUi(id,value);for(const[id,pattern,keys]of __factoryZhSourceTemplates){const match=pattern.exec(value);if(match&&match[0]===value){const values={};for(let i=0;i<keys.length;i++)values[keys[i]]=match[i+1];return __factoryZhUi(id,value,values)}}return value}`;
-  return `var __factoryZhSourceIds=${JSON.stringify(mapping ?? {})};function __factoryZhSource(value){if(typeof value!=="string")return value;const id=__factoryZhSourceIds[value];return typeof id==="string"?__factoryZhUi(id,value):value}`;
+  // Renderer tool labels can be read during module initialization, before the lookup tables are assigned.
+  if (templates.length) return `var __factoryZhSourceIds=${JSON.stringify(mapping ?? {})},__factoryZhSourceTemplates=${JSON.stringify(templates)}.map(([id,pattern,keys])=>[id,new RegExp(pattern),keys]);function __factoryZhSource(value){if(typeof value!=="string"||!__factoryZhSourceIds)return value;const id=__factoryZhSourceIds[value];if(typeof id==="string")return __factoryZhUi(id,value);for(const[id,pattern,keys]of __factoryZhSourceTemplates){const match=pattern.exec(value);if(match&&match[0]===value){const values={};for(let i=0;i<keys.length;i++)values[keys[i]]=match[i+1];return __factoryZhUi(id,value,values)}}return value}`;
+  return `var __factoryZhSourceIds=${JSON.stringify(mapping ?? {})};function __factoryZhSource(value){if(typeof value!=="string"||!__factoryZhSourceIds)return value;const id=__factoryZhSourceIds[value];return typeof id==="string"?__factoryZhUi(id,value):value}`;
 }

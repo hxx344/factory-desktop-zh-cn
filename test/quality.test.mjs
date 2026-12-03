@@ -155,6 +155,20 @@ test('reviewed display templates preserve inserted values and leave original mod
   assert.equal(context.display('user-authored explanation'), 'user-authored explanation');
   language = 'en';
   assert.equal(context.display(original.description), original.description);
-  const legacyMapping = { 'Web Search': '1' };
-  assert.equal(sourceHelper(legacyMapping), `var __factoryZhSourceIds=${JSON.stringify(legacyMapping)};function __factoryZhSource(value){if(typeof value!=="string")return value;const id=__factoryZhSourceIds[value];return typeof id==="string"?__factoryZhUi(id,value):value}`);
+});
+
+test('tool labels read during renderer initialization fall back until lookup tables are assigned', () => {
+  const label = 'Request Attention';
+  const plain = { [label]: '0' };
+  const withTemplates = { ...plain, 'Waiting for {{expression0}}.': '1' };
+  for (const mapping of [plain, withTemplates]) {
+    const context = { eon: () => ({ t: () => '请求关注' }) };
+    runInNewContext(`
+      globalThis.startupLabel=__factoryZhSource(${JSON.stringify(label)});
+      ${rendererHelper}${sourceHelper(mapping)}
+      globalThis.displayLabel=__factoryZhSource(${JSON.stringify(label)});
+    `, context);
+    assert.equal(context.startupLabel, label);
+    assert.equal(context.displayLabel, '请求关注');
+  }
 });

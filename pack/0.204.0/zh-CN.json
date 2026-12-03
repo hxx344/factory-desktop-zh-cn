@@ -1,8 +1,8 @@
 {
-  "version": "0.4.8",
+  "version": "0.4.9",
   "clientVersion": "0.204.0",
   "locale": "zh-CN",
-  "adapterSha256": "b03fd7de62c79968436a5ad7952506c8fcb8eb3dac0bb9123d7584ffe496816f",
+  "adapterSha256": "d860ff786519321c4466c5cbf025adb54a5cf5a35db59524b4ef9c4e11079049",
   "hardcoded": {
     "files": {
       ".vite/build/index-CtLztIeP.js": "f2b5f031ea77e3932756243c07d74aeebf2818e44cdccdf5e742dad375ccd23a",
@@ -33241,6 +33241,6 @@
       "badgeTexts": 87
     }
   },
-  "inputsSha256": "5a0e9bdedd0918a50316419f0e3f02bc4023ca4aa819a209d7cca6062ffcfaac",
-  "digest": "66dfda0d90c004782f1c5b87fd26d61863cbc50d4f926cf23320aa1a6bcf4f94"
+  "inputsSha256": "ca525195f57ad10c744c21098b2a16db7376aa8b43dfc5ded76c26086ff2616f",
+  "digest": "ccaafa35e039a95a615814d8a04444bc0fe29aef1fff0ba3c2e1cd28acbb6d2c"
 }

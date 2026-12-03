@@ -1,8 +1,8 @@
 {
-  "version": "0.4.8",
+  "version": "0.4.9",
   "clientVersion": "1.7.0",
   "locale": "zh-CN",
-  "adapterSha256": "b03fd7de62c79968436a5ad7952506c8fcb8eb3dac0bb9123d7584ffe496816f",
+  "adapterSha256": "d860ff786519321c4466c5cbf025adb54a5cf5a35db59524b4ef9c4e11079049",
   "hardcoded": {
     "files": {
       ".vite/build/index-CETGRs2M.js": "a532216ac9b0898f794057dd698c5db012b6cbc202b5c24aab7b233843442886",
@@ -53410,6 +53410,6 @@
       "badgeTexts": 87
     }
   },
-  "inputsSha256": "de66371ebb55b8ac7605b43b4cbdb636ce64aab2cdda83fed6bd77d7d66c46a2",
-  "digest": "770095917958bb3eddc60a9a3f1054eecb464b3f42b4fb8fee74acb091c096d8"
+  "inputsSha256": "bba6559274264a8e97a1a9d1a045db59cc527f76cebba5c219122dfe35c17832",
+  "digest": "d2038a550649ee6cc5649bc0b9c841fb2fa2906112e8bfa945330aca70041188"
 }

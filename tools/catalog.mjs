@@ -44,6 +44,17 @@ export function extractCatalog(source, rootName, unwrap = false) {
       return result;
     }
     if (node.type === 'CallExpression' && node.callee.type === 'MemberExpression' && node.callee.object.name === 'Object' && node.callee.property.name === 'assign') return Object.assign(Object.create(null), ...node.arguments.map(literal));
+    if (node.type === 'CallExpression' && node.callee.type === 'MemberExpression' && !node.callee.computed
+      && node.callee.object.name === 'JSON' && node.callee.property.name === 'parse' && node.arguments.length === 1) {
+      const [argument] = node.arguments;
+      if (argument.type === 'Literal' && typeof argument.value === 'string' || argument.type === 'TemplateLiteral' && argument.expressions.length === 0) {
+        // Vite serializes larger dictionaries as a JSON string literal.
+        return JSON.parse(literal(argument), (key, value) => {
+          if (['__proto__', 'prototype', 'constructor'].includes(key)) throw new Error('Unsafe resource key');
+          return value;
+        });
+      }
+    }
     throw new Error(`Non-static resource expression: ${node.type}`);
   }
   const root = bindings.get(rootName);

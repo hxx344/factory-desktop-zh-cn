@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { parseAsar, writeAsar, sha256 } from '../tools/asar.mjs';
 import { discoverCompatibility, isForwardCompatible, reuseCatalog, buildCompatibilityPack, assertOfficialSignature } from '../tools/compatibility.mjs';
-import { flatten, parse } from '../tools/catalog.mjs';
+import { extractCatalog, flatten, parse } from '../tools/catalog.mjs';
 import { patchClient } from '../tools/patch.mjs';
 import { install, inspect, restore } from '../tools/install.mjs';
 import { loadTarget, loadReceiptProfile, selectCompatibilityBaseline } from '../tools/versions.mjs';
@@ -68,16 +68,17 @@ test('new exact profiles retain older compatibility windows and use the nearest 
     '1.6.2': '1.6.1', '1.7.1': '1.7.0', '1.8.0': '1.7.0', '1.8.999': '1.7.0',
     '1.9.1': '1.9.0', '1.9.999': '1.9.0', '1.10.1': '1.10.0', '1.11.0': '1.10.0', '1.12.0': '1.10.0',
     '1.12.2': '1.12.1', '1.13.1': '1.13.0', '1.16.9': '1.13.0', '1.17.1': '1.17.0', '1.17.3': '1.17.2',
-    '1.20.0': '1.17.2', '1.21.0': '1.17.2', '1.21.2': '1.21.1', '1.22.999': '1.21.1', '1.26.999': '1.21.1',
+    '1.20.0': '1.17.2', '1.21.0': '1.17.2', '1.21.2': '1.21.1', '1.22.999': '1.21.1', '1.25.999': '1.21.1',
+    '1.26.1': '1.26.0', '1.27.0': '1.26.0', '1.31.999': '1.26.0',
   };
   for (const [version, baseline] of Object.entries(versions)) assert.equal(selectCompatibilityBaseline(version), baseline, version);
-  for (const version of ['0.206.1', '1.3.1', '1.4.0', '1.27.0', '2.0.0', '1.21.1-beta.1', '1.21.1+build', '01.21.1']) {
+  for (const version of ['0.206.1', '1.3.1', '1.4.0', '1.32.0', '2.0.0', '1.26.0-beta.1', '1.26.0+build', '01.26.0']) {
     assert.equal(selectCompatibilityBaseline(version), null, version);
   }
 });
 
 test('target loading reuses the matching historical pack instead of requiring the latest baseline', async t => {
-  for (const [version, baselineVersion] of [['1.5.0', '1.4.1'], ['1.6.2', '1.6.1'], ['1.8.0', '1.7.0'], ['1.9.2', '1.9.0'], ['1.12.0', '1.10.0'], ['1.12.2', '1.12.1'], ['1.16.1', '1.13.0'], ['1.17.1', '1.17.0'], ['1.21.0', '1.17.2'], ['1.26.1', '1.21.1']]) {
+  for (const [version, baselineVersion] of [['1.5.0', '1.4.1'], ['1.6.2', '1.6.1'], ['1.8.0', '1.7.0'], ['1.9.2', '1.9.0'], ['1.12.0', '1.10.0'], ['1.12.2', '1.12.1'], ['1.16.1', '1.13.0'], ['1.17.1', '1.17.0'], ['1.21.0', '1.17.2'], ['1.25.1', '1.21.1'], ['1.26.1', '1.26.0']]) {
     const f = fixture({ version, baselineVersion }), root = await directory(t, f);
     const target = await loadTarget(root, { verifyOfficial() {} });
     assert.equal(target.profile.version, version);
@@ -106,6 +107,15 @@ test('HTML entry and AST discovery tolerate renamed assets, minified bindings an
   assert.match(archive.read('.vite/renderer/main_window/chunks/resources-zh-CN.js').toString(), /保存/);
   assert.match(archive.read(f.mainPath).toString(), /New menu/);
   for (const path of [f.rendererPath, f.mainPath]) assert.doesNotThrow(() => parse(archive.read(path).toString(), { ecmaVersion: 'latest', sourceType: 'module' }));
+});
+
+test('bundled JSON catalogs accept static JSON text and reject dynamic input and unsafe keys', () => {
+  const { catalogs } = fixture({ mutateSource: source => source.replace('{save:"Save",changed:"New label",newEntry:"New feature",renamed:"Cancel"}', 'JSON.parse(`{"save":"Save","items":["Cancel"]}`)') }).discovered();
+  assert.deepEqual(catalogs.renderer.common, { save: 'Save', items: ['Cancel'] });
+  for (const expression of ['JSON.parse(getText())', 'JSON.parse(`{"save":"${getText()}"}`)', 'JSON.parse("{}", reviver)']) {
+    assert.throws(() => extractCatalog(`const resources = ${expression};`, 'resources'), /Non-static resource expression/);
+  }
+  assert.throws(() => extractCatalog('const resources = JSON.parse(`{"nested":{"__proto__":"text"}}`);', 'resources'), /Unsafe resource key/);
 });
 
 test('a local startup hook runs once before asynchronous locale loading, including preference failure', async () => {

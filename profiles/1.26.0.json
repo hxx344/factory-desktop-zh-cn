@@ -1,0 +1,45 @@
+{
+  "version": "1.26.0",
+  "platform": "win32",
+  "arch": "x64",
+  "exeSha256": "0a31b35c541f9f90b994d53b608039a0a4f1486beacc6c219b823ddd04907e12",
+  "asarSha256": "2265691011eaa4190e54d6afb347f4ac6ba6d9fa323ce97c97fc20d73d44ac58",
+  "adapter": {
+    "renderer": {
+      "enum": "G1",
+      "supported": "X4t",
+      "beforeMount": "m_f",
+      "imports": "s3f",
+      "i18n": "FPn",
+      "resolve": "mWu",
+      "switch": "r3f",
+      "persist": "U8h",
+      "logger": "ht",
+      "englishRoot": "Npn",
+      "mount": "nrr.createRoot(document.getElementById(\"root\")).render(d.jsx(z2a,{env:G0n,children:d.jsx(y$h,{})}));",
+      "preload": "zn",
+      "useTranslation": "he"
+    },
+    "main": {
+      "enum": "ce",
+      "supported": "BT",
+      "resources": "pM",
+      "englishRoot": "uM",
+      "i18n": "H"
+    }
+  },
+  "files": {
+    "renderer": {
+      "path": ".vite/renderer/main_window/assets/index-D6J03AfO.js",
+      "sha256": "dde2e5655d4172c17e83d0db73909424623756a087861e60d8f96369f0d012c0"
+    },
+    "main": {
+      "path": ".vite/build/initLifecycle-AzmYVEDV.js",
+      "sha256": "cd2aa7a0a09a2e960857ec9cb34a25da83888d2229330a9c626975fbbc6037f7"
+    },
+    "html": {
+      "path": ".vite/renderer/main_window/index.html",
+      "sha256": "09830b3bb994e913134954329c9970941e76299971677fe7962f8da770c21247"
+    }
+  }
+}
