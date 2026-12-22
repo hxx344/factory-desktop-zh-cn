@@ -1,20 +1,19 @@
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { loadSourceCatalogs } from './source-catalogs.mjs';
 import { readAsar, sha256 } from './asar.mjs';
 import { extractCatalog, flatten, setPath, placeholders } from './catalog.mjs';
 import { readFullCatalog } from './full-catalog.mjs';
 import { textHash, validateTranslation, protectedTokens } from './quality.mjs';
 import { adapterDigest } from './patch.mjs';
 import { readProfile, latestVersion, packPath } from './versions.mjs';
-import { dirname } from 'node:path';
+import { writeIfChanged } from './write-if-changed.mjs';
 import { parseExpressionAt } from 'acorn';
 
-const profile = await readProfile(process.argv[3] ?? latestVersion);
-const path = process.argv[2] ?? `${process.env.LOCALAPPDATA}/Factory/app-${profile.version}/resources/app.asar`;
+const [input, versionArg] = process.argv.slice(2).filter(arg => arg !== '--fresh');
+const profile = await readProfile(versionArg ?? latestVersion);
+const path = input ?? `${process.env.LOCALAPPDATA}/Factory/app-${profile.version}/resources/app.asar`;
 const asar = await readAsar(path);
-if (sha256(asar.bytes) !== profile.asarSha256) throw new Error(`需要原版 ${profile.version} 资源，不能从已修改的客户端生成语言包`);
-const raw = extractCatalog(asar.read(profile.files.renderer.path).toString('utf8'), profile.adapter.renderer.englishRoot, true);
-const english = Object.fromEntries(Object.entries(raw).map(([key, value]) => [key.replace(/^.*\//, '').replace(/\.json$/, ''), value]));
-const desktopEnglish = extractCatalog(asar.read(profile.files.main.path).toString('utf8'), profile.adapter.main.englishRoot);
+const { renderer: english, desktop: desktopEnglish, cached } = await loadSourceCatalogs(asar, profile, { fresh: process.argv.includes('--fresh') });
 const memory = new Map();
 const phraseText = await readFile(new URL('../translations/phrases.tsv', import.meta.url), 'utf8');
 for (const line of phraseText.split(/\r?\n/)) {
@@ -115,9 +114,8 @@ const pack = {
 pack.inputsSha256 = sha256(Buffer.from(JSON.stringify({ profile, phrases: phraseText, overrides, contextOverrides: contextual, desktop: nativeOverrides, loader, hardcodedProfile, badges, full: { inventory: full.inventory, translations: full.translations, preserved: full.preserved }, adapterSha256: pack.adapterSha256 })));
 pack.digest = sha256(Buffer.from(JSON.stringify(pack)));
 const destination = packPath(profile.version);
-await mkdir(dirname(destination), { recursive: true });
-await writeFile(destination, `${JSON.stringify(pack, null, 2)}\n`);
+await writeIfChanged(destination, Buffer.from(JSON.stringify(pack, null, 2) + '\n'));
 await mkdir('.local', { recursive: true });
 await writeFile('.local/untranslated.json', `${JSON.stringify(untranslated, null, 2)}\n`);
 await writeFile(`.local/${profile.version}-desktop-en.json`, `${JSON.stringify(desktopEnglish, null, 2)}\n`);
-console.log(JSON.stringify({ version: pack.version, clientVersion: pack.clientVersion, coverage: report, digest: pack.digest }, null, 2));
+console.log(JSON.stringify({ cached, version: pack.version, clientVersion: pack.clientVersion, coverage: report, digest: pack.digest }, null, 2));

@@ -41,5 +41,6 @@
       "path": ".vite/renderer/main_window/index.html",
       "sha256": "18fac8fa4a0896612646567369ec4e9767ec11213044bcadf2d6818bae8d9c94"
     }
-  }
+  },
+  "catalogSha256": "030d31aa880d5da42d8fde8d3a62f277ba30d58608709b35ed8ce2b51e17faa0"
 }

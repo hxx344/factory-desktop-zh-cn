@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, writeFile, readFile, stat, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { parseAsar, writeAsar, sha256 } from '../tools/asar.mjs';
 import { patchClient } from '../tools/patch.mjs';
 import { install, inspect, restore } from '../tools/install.mjs';
@@ -90,6 +92,41 @@ test('a failed replacement rolls back the original pair, including during a pack
   await assert.rejects(install(root, f.profile, { ...f.pack, digest: 'v2', version: '0.2.0' }, failure), /simulated write failure/);
   assert.equal((await inspect(root, f.profile)).state, 'installed');
   assert.deepEqual(await readFile(join(root, 'resources/app.asar')), before);
+});
+
+test('temporary Windows file locks trigger a fresh process check before retrying', { skip: process.platform !== 'win32' }, async t => {
+  const f = fixture(), root = await directory(t, f);
+  const holder = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
+    "$ErrorActionPreference='Stop'; $s=[IO.File]::Open($env:TEST_LOCK_EXE,'Open','Read','Read'); try { [Console]::WriteLine('ready'); [void][Console]::ReadLine() } finally { $s.Dispose() }"],
+  { windowsHide: true, env: { ...process.env, TEST_LOCK_EXE: join(root, 'factory-desktop.exe') } });
+  const closed = once(holder, 'close');
+  let checks = 0;
+  try {
+    const signal = await Promise.race([once(holder.stdout, 'data'), closed]);
+    assert.equal(String(signal[0]).trim(), 'ready');
+    const result = await install(root, f.profile, f.pack, { checkStopped() {
+      if (++checks === 3) holder.stdin.end('\n');
+    } });
+    assert.equal(result.state, 'installed');
+    assert.ok(checks >= 3);
+  } finally {
+    if (!holder.stdin.writableEnded) holder.stdin.end();
+    await closed;
+  }
+});
+
+for (const action of ['install', 'restore']) test(action + ' preserves an external change between replacements', async t => {
+  const f = fixture(), root = await directory(t, f);
+  if (action === 'restore') await install(root, f.profile, f.pack, { checkStopped() {} });
+  const exe = join(root, 'factory-desktop.exe'), asar = join(root, 'resources/app.asar');
+  const previous = await readFile(exe);
+  const options = { checkStopped() {}, async afterReplace(kind) {
+    if (kind === 'exe') await writeFile(asar, 'external change');
+  } };
+  await assert.rejects(action === 'install' ? install(root, f.profile, f.pack, options) : restore(root, f.profile, options), /期间客户端文件发生变化/);
+  assert.deepEqual(await readFile(exe), previous);
+  assert.equal(await readFile(asar, 'utf8'), 'external change');
+  assert.deepEqual(await readFile(join(root, '.factory-zh-cn/asar.original')), f.asar);
 });
 
 test('unknown files and a running client are refused without replacement', async t => {

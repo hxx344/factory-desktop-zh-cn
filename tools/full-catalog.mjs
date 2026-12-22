@@ -1,12 +1,17 @@
 import { readFile } from 'node:fs/promises';
 import { validateTranslation } from './quality.mjs';
-import { latestVersion, readProfile } from './versions.mjs';
+import { latestVersion, readProfile, supportedVersions } from './versions.mjs';
+import { sha256 } from './asar.mjs';
 
-export async function readFullCatalog(version = latestVersion) {
+export async function readFullCatalog(version = latestVersion, cache) {
   await readProfile(version);
   const inventory = JSON.parse(await readFile(new URL(`../profiles/${version}.catalog.json`, import.meta.url)));
+  // Only share validation within one run. Each version keeps its own key maps.
+  const key = cache && sha256(Buffer.from(JSON.stringify(inventory.sources)));
+  if (cache?.has(key)) return { inventory, ...cache.get(key) };
   const translations = {}, preserved = {};
-  for (const name of ['seed', 'worker-1', 'worker-2', 'worker-3', 'hardcoded', 'update-0.202.0', 'update-0.204.0', 'update-0.205.0', 'update-0.206.0', 'update-1.3.0', 'update-1.4.1', 'update-1.6.1', 'update-1.7.0', 'update-1.9.0', 'update-1.10.0', 'update-1.12.1', 'update-1.13.0', 'update-1.17.0', 'update-1.17.2', 'update-1.21.1', 'update-1.26.0', 'update-1.39.0']) {
+  const updates = supportedVersions.slice(1).map(version => 'update-' + version);
+  for (const name of ['seed', 'worker-1', 'worker-2', 'worker-3', 'hardcoded', ...updates]) {
     const path = new URL(`../translations/full/${name}.json`, import.meta.url);
     let values;
     try { values = JSON.parse(await readFile(path)); }
@@ -28,5 +33,7 @@ export async function readFullCatalog(version = latestVersion) {
     try { counts[validateTranslation(translations[id], reference, id, preserved[id])]++; }
     catch (error) { failures.push({ id, message: error.message }); }
   }
-  return { inventory, translations, preserved, missing, failures, counts };
+  const result = { translations, preserved, missing, failures, counts };
+  cache?.set(key, result);
+  return { inventory, ...result };
 }

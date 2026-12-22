@@ -1,10 +1,11 @@
 {
   "name": "factory-desktop-zh-cn",
-  "version": "0.4.10",
+  "version": "0.4.11",
   "private": true,
   "description": "Factory Desktop 简体中文语言包",
   "type": "module",
   "scripts": {
+    "adapt": "node tools/adapt.mjs",
     "extract": "node tools/extract-i18n.mjs",
     "build": "node tools/build-pack.mjs",
     "check": "node tools/check.mjs",

@@ -58,14 +58,20 @@ export function applyHardcoded(source, file, manifest) {
     if (source[component.bodyStart - 1] !== '{') throw new Error('本地化组件入口不匹配');
     changes.push({ start: component.bodyStart, end: component.bodyStart, text: `${hook}("hardcoded");` });
   }
+  // Every offset is in the original JS (UTF-16). Keep the historical ordering
+  // for insertions at equal offsets without copying the whole bundle per edit.
   changes.sort((a, b) => b.start - a.start);
+  const pieces = [];
   let previous = source.length;
   for (const change of changes) {
+    if (!Number.isSafeInteger(change.start) || !Number.isSafeInteger(change.end)
+      || change.start < 0 || change.end < change.start) throw new Error(`无效的硬编码位置：${file}`);
     if (change.end > previous) throw new Error(`硬编码位置重叠：${file}:${change.start}`);
-    source = source.slice(0, change.start) + change.text + source.slice(change.end);
+    pieces.push(source.slice(change.end, previous), change.text);
     previous = change.start;
   }
-  return source;
+  pieces.push(source.slice(0, previous));
+  return pieces.reverse().join('');
 }
 
 export const rendererHelper = 'function __factoryZhUi(id,fallback,values={}){try{return eon().t("hardcoded:"+id,{defaultValue:fallback,...values})}catch{return fallback}}';

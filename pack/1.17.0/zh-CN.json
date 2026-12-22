@@ -1,8 +1,8 @@
 {
-  "version": "0.4.10",
+  "version": "0.4.11",
   "clientVersion": "1.17.0",
   "locale": "zh-CN",
-  "adapterSha256": "d860ff786519321c4466c5cbf025adb54a5cf5a35db59524b4ef9c4e11079049",
+  "adapterSha256": "90bdfbe696e309f2e305a6d51e9f9b0c6ba4ef1f087fadc2de8f1a5334aea3cc",
   "hardcoded": {
     "files": {
       ".vite/build/index-DTB0ddaU.js": "83dfa97b884f3a60b49efdc51905e016bd4ac19aa7a4a81607b4c3a62ac86208",
@@ -66648,6 +66648,6 @@
       "badgeTexts": 87
     }
   },
-  "inputsSha256": "f7dff38b1243f8d6c67d3b5812c10b2347caf7a4d5198db2c5ecd9b6a8e6d6d8",
-  "digest": "f82146f0c090c9492c6b138f1f15ed542691bc5d94ce901409b42e72730d647a"
+  "inputsSha256": "b84bc0640eb3084406fe74b6f06589a8b6444f24f3ae88c6ac484c91f0ab6e08",
+  "digest": "73ac70c6009814bbd9bd7b2e51dfee1946ddcc8b539eb914dcfc93f92b5b5733"
 }

@@ -7,6 +7,10 @@ export const { parse, parseExpressionAt } = acorn;
 
 export function extractCatalog(source, rootName, unwrap = false) {
   const ast = parse(source, { ecmaVersion: 'latest', sourceType: 'module' });
+  return extractCatalogFromAst(ast, rootName, unwrap);
+}
+
+export function extractCatalogFromAst(ast, rootName, unwrap = false) {
   const bindings = new Map();
   // All resource declarations in this build are module-level data bindings.
   for (const statement of ast.body) {

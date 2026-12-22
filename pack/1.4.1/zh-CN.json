@@ -1,8 +1,8 @@
 {
-  "version": "0.4.10",
+  "version": "0.4.11",
   "clientVersion": "1.4.1",
   "locale": "zh-CN",
-  "adapterSha256": "d860ff786519321c4466c5cbf025adb54a5cf5a35db59524b4ef9c4e11079049",
+  "adapterSha256": "90bdfbe696e309f2e305a6d51e9f9b0c6ba4ef1f087fadc2de8f1a5334aea3cc",
   "hardcoded": {
     "files": {
       ".vite/build/index-DhtbDDlq.js": "1cba7d95a461c71dcc6fd27cb288078145a6ee8c4a473d1519385fd1f24559a3",
@@ -52143,6 +52143,6 @@
       "badgeTexts": 87
     }
   },
-  "inputsSha256": "ee389938c5cd70999df2c13e706563b8a919aa8d1a5e1ae0db2c447cb0ba7bf8",
-  "digest": "c97f81369f4fbbc53421bf01f57c168e85af34534ccf7b82453f65f1663cf00f"
+  "inputsSha256": "0ac733082f65e7114d290c64b2b3bd66f6f8a60936c5623f08537e5c211f59f8",
+  "digest": "d48b95292b8c1a2d61d152f23ed9b3e10d9c5002ec7d882ab3dd7c325a67588a"
 }

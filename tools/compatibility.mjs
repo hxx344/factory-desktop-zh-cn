@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { posix } from 'node:path';
-import { parse, parseExpressionAt, extractCatalog } from './catalog.mjs';
+import { parse, parseExpressionAt, extractCatalog, extractCatalogFromAst } from './catalog.mjs';
 import { parseAsar, sha256 } from './asar.mjs';
 
 const fail = message => { throw new Error(`前向兼容检查失败：${message}；未修改客户端`); };
@@ -45,10 +45,11 @@ function nodes(root, predicate) {
     const node = stack.pop();
     if (!node || typeof node !== 'object') continue;
     if (typeof node.type === 'string' && predicate(node)) result.push(node);
-    for (const [key, child] of Object.entries(node)) {
-      if (key === 'start' || key === 'end') continue;
-      if (Array.isArray(child)) stack.push(...child);
-      else if (child && typeof child === 'object') stack.push(child);
+    for (const key in node) {
+      const child = node[key];
+      if (Array.isArray(child)) {
+        for (const item of child) if (item?.type) stack.push(item);
+      } else if (child?.type) stack.push(child);
     }
   }
   return result;
@@ -99,9 +100,13 @@ function languageModule(source, renderer) {
     const resolve = only(functions.filter(fn => fn.params[0]?.type === 'ObjectPattern' && ['saved', 'candidates', 'supported'].every(name => fn.params[0].properties.some(item => key(item) === name))), '语言选择函数');
     const switchFn = only(functions.filter(fn => fn.async && nodes(fn.body, node => node.type === 'CallExpression' && node.callee.name === init.fn.id.name).length
       && nodes(fn.body, node => node.type === 'CallExpression' && member(node.callee, 'changeLanguage')).length), '语言切换函数');
-    const persist = only([...new Set(nodes(ast, node => node.type === 'LogicalExpression' && node.operator === '&&' && node.left.type === 'AwaitExpression'
-      && node.left.argument.type === 'CallExpression' && node.left.argument.callee.name === switchFn.id.name && node.right.type === 'CallExpression' && node.right.callee.type === 'Identifier').map(node => node.right.callee.name))], '启动语言缓存函数');
-    const logger = only([...new Set(nodes(ast, node => node.type === 'CallExpression' && node.callee.type === 'Identifier' && node.arguments[0]?.value === 'Failed to switch the app language').map(node => node.callee.name))], '语言错误日志函数');
+    const startupCalls = nodes(ast, node =>
+      (node.type === 'LogicalExpression' && node.operator === '&&' && node.left.type === 'AwaitExpression'
+        && node.left.argument.type === 'CallExpression' && node.left.argument.callee.name === switchFn.id.name
+        && node.right.type === 'CallExpression' && node.right.callee.type === 'Identifier')
+      || (node.type === 'CallExpression' && node.callee.type === 'Identifier' && node.arguments[0]?.value === 'Failed to switch the app language'));
+    const persist = only([...new Set(startupCalls.filter(node => node.right).map(node => node.right.callee.name))], '启动语言缓存函数');
+    const logger = only([...new Set(startupCalls.filter(node => node.callee).map(node => node.callee.name))], '语言错误日志函数');
     const mount = only(top.filter(node => node.type === 'ExpressionStatement' && node.expression.type === 'CallExpression' && member(node.expression.callee, 'render')
       && nodes(node.expression, child => child.type === 'CallExpression' && member(child.callee, 'createRoot')).length
       && nodes(node.expression, child => child.type === 'CallExpression' && member(child.callee, 'getElementById') && child.arguments[0]?.value === 'root').length), '应用挂载');
@@ -126,17 +131,28 @@ function languageModule(source, renderer) {
     Object.assign(result, { resources: resources.id.name, englishRoot: root });
     anchors.resources = source.slice(resources.init.start, resources.init.end);
   }
-  return { bindings: result, anchors };
+  return { bindings: result, anchors, catalog: extractCatalogFromAst(ast, result.englishRoot, renderer) };
 }
 
 export function discoverCompatibility(asarBytes, exeBytes, baselineVersion = '1.4.1') {
+  if (typeof baselineVersion !== 'string') fail('前向兼容基线无效');
+  return analyzeArchive(asarBytes, exeBytes, baselineVersion);
+}
+
+// Maintenance runs on a separately verified original. Never extend the installer window.
+export function analyzeOriginal(asarBytes, exeBytes) {
+  return analyzeArchive(asarBytes, exeBytes, null);
+}
+
+function analyzeArchive(asarBytes, exeBytes, baselineVersion) {
   const archive = parseAsar(asarBytes);
   verifyArchiveBinding(archive, exeBytes);
   // The signed header authenticates entry hashes; check the whole packed body once
   // before accepting a previously unseen client as a trusted original.
   for (const [path, entry] of archive.entries) if (!entry.unpacked && !entry.link) verifyEntry(archive, path);
   const version = JSON.parse(verifiedRead(archive, 'package.json')).version;
-  if (!isForwardCompatible(version, baselineVersion)) fail(`Factory ${version} 不在 ${baselineVersion} 的向前 5 个小版本窗口内`);
+  if (typeof version !== 'string' || !stable.test(version)) fail('需要稳定版客户端');
+  if (baselineVersion !== null && !isForwardCompatible(version, baselineVersion)) fail(`Factory ${version} 不在 ${baselineVersion} 的向前 5 个小版本窗口内`);
   const htmlPath = only([...archive.entries.keys()].filter(path => path.endsWith('/index.html') && verifiedRead(archive, path).includes('var messages = ')), '启动 HTML');
   const html = verifiedRead(archive, htmlPath);
   const scripts = [...html.matchAll(/<script\b([^>]*)>/gi)].map(match => match[1]).filter(attributes => /\btype\s*=\s*["']module["']/i.test(attributes));
@@ -153,9 +169,9 @@ export function discoverCompatibility(asarBytes, exeBytes, baselineVersion = '1.
     if (source.includes('i18n:getLocalePreference') && source.includes('ChineseSimplified')) mainCandidates.push({ path, source });
   }
   const mainFile = only(mainCandidates, '原生 i18n 模块'), main = languageModule(mainFile.source, false);
-  const raw = extractCatalog(rendererSource, renderer.bindings.englishRoot, true);
+  const raw = renderer.catalog;
   const english = Object.fromEntries(Object.entries(raw).map(([name, value]) => [name.replace(/^.*\//, '').replace(/\.json$/, ''), value]));
-  const desktop = extractCatalog(mainFile.source, main.bindings.englishRoot);
+  const desktop = main.catalog;
   const marker = 'var messages = ';
   if (html.split(marker).length !== 2 || html.split("var locale = 'en';").length !== 2) fail('启动页词典结构改变');
   const node = parseExpressionAt(html, html.indexOf(marker) + marker.length, { ecmaVersion: 'latest' });
