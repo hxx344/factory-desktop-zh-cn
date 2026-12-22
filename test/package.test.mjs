@@ -15,10 +15,10 @@ test('canonical ZIP keeps stable order and metadata while preserving UTF-8 conte
   for (const entry of entries) assert.deepEqual(decoded.get(entry.path), entry.bytes);
 });
 
-test('a multi-version release larger than 48 MiB round-trips without increasing single-file limits', () => {
-  const entries = Array.from({ length: 7 }, (_, i) => ({ path: `pack/${i}/zh-CN.json`, bytes: Buffer.alloc(7 * 1024 * 1024, 65 + i) }));
+test('a multi-version release larger than 56 MiB round-trips without increasing single-file limits', () => {
+  const entries = Array.from({ length: 8 }, (_, i) => ({ path: `pack/${i}/zh-CN.json`, bytes: Buffer.alloc(7 * 1024 * 1024 + 1, 65 + i) }));
   const zip = deterministicZip(entries);
-  assert(zip.length > 48 * 1024 * 1024 && zip.length <= 56 * 1024 * 1024);
+  assert(zip.length > 56 * 1024 * 1024 && zip.length <= 64 * 1024 * 1024);
   const decoded = readZip(zip);
   for (const entry of entries) assert(decoded.get(entry.path).equals(entry.bytes));
   assert.throws(() => deterministicZip([{ path: 'pack/large.json', bytes: Buffer.alloc(8 * 1024 * 1024 + 1) }]), /file size/);
@@ -26,9 +26,9 @@ test('a multi-version release larger than 48 MiB round-trips without increasing 
 
 test('the release byte ceiling includes archive metadata and rejects oversized payloads', () => {
   const bytes = Buffer.alloc(8 * 1024 * 1024);
-  const entries = Array.from({ length: 7 }, (_, i) => ({ path: `pack/${i}.json`, bytes }));
-  assert.throws(() => deterministicZip(entries), /ZIP exceeds 56 MiB/);
-  assert.throws(() => deterministicZip([...entries, { path: 'pack/extra.json', bytes: Buffer.from('x') }]), /content exceeds 56 MiB/);
+  const entries = Array.from({ length: 8 }, (_, i) => ({ path: `pack/${i}.json`, bytes }));
+  assert.throws(() => deterministicZip(entries), /ZIP exceeds 64 MiB/);
+  assert.throws(() => deterministicZip([...entries, { path: 'pack/extra.json', bytes: Buffer.from('x') }]), /content exceeds 64 MiB/);
 });
 
 test('fresh packaging after all source mtimes change produces identical retry assets', async t => {

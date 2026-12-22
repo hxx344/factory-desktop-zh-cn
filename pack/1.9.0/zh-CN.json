@@ -1,5 +1,5 @@
 {
-  "version": "0.4.9",
+  "version": "0.4.10",
   "clientVersion": "1.9.0",
   "locale": "zh-CN",
   "adapterSha256": "d860ff786519321c4466c5cbf025adb54a5cf5a35db59524b4ef9c4e11079049",
@@ -54859,6 +54859,6 @@
       "badgeTexts": 87
     }
   },
-  "inputsSha256": "ec337903680b99a5988302573fec943be2a5448d7fe5f87db4159c485e757e1c",
-  "digest": "46f73ff9a9a952ebcab329d2363afaf11523ab2ae379a364cdc8af4bee82c54f"
+  "inputsSha256": "004e0d1cf97152beac84417975805faaffe991439bd8c8c9400faf68a14dca8a",
+  "digest": "9f9b39ee98aebf86b96b2cbf6e266343e9518710b5d07ea38780b5f0ab8d6704"
 }

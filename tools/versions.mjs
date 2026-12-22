@@ -4,7 +4,7 @@ import { readAsar, parseAsar, sha256 } from './asar.mjs';
 import { adapterDigest } from './patch.mjs';
 import { isForwardCompatible, verifyOfficialExecutable, verifyArchiveBinding, discoverCompatibility, buildCompatibilityPack } from './compatibility.mjs';
 
-export const supportedVersions = ['0.201.0', '0.202.0', '0.204.0', '0.205.0', '0.206.0', '1.3.0', '1.4.1', '1.6.1', '1.7.0', '1.9.0', '1.10.0', '1.12.1', '1.13.0', '1.17.0', '1.17.2', '1.21.1', '1.26.0'];
+export const supportedVersions = ['0.201.0', '0.202.0', '0.204.0', '0.205.0', '0.206.0', '1.3.0', '1.4.1', '1.6.1', '1.7.0', '1.9.0', '1.10.0', '1.12.1', '1.13.0', '1.17.0', '1.17.2', '1.21.1', '1.26.0', '1.39.0'];
 export const latestVersion = supportedVersions.at(-1);
 
 export function selectCompatibilityBaseline(version) {
@@ -69,7 +69,7 @@ export async function loadTarget(root, options = {}) {
   if (command === 'status' && saved?.profile.version === version) return { profile: saved.profile, compatibility: saved.receipt.compatibility, coverage: saved.receipt.coverage };
   if (supportedVersions.includes(version)) return { profile: await readProfile(version), ...(command === 'install' ? { pack: await loadPack(version) } : {}) };
   const baselineVersion = selectCompatibilityBaseline(version);
-  if (!baselineVersion) throw new Error(`暂未适配 Factory ${version}；精确支持 ${supportedVersions.join('、')}，前向兼容仅到 ${latestVersion.split('.').slice(0, 1)}.${Number(latestVersion.split('.')[1]) + 5}.x；未修改任何文件`);
+  if (!baselineVersion) throw new Error(`暂未适配 Factory ${version}；精确支持 ${supportedVersions.join('、')}，前向兼容限各基线之后的 5 个小版本，最高到 ${latestVersion.split('.').slice(0, 1)}.${Number(latestVersion.split('.')[1]) + 5}.x；未修改任何文件`);
   let originals;
   if (saved?.profile.version === version) originals = saved.originals;
   else {
